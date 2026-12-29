@@ -99,7 +99,7 @@ NAMES_ENV = "TRINITY_MODEL_SOURCE_ENV"
 # names that are not keys are removed (``_DROPPED``). One payer, fail closed.
 _BLANKED = {
     "claude-code": ("ANTHROPIC_API_KEY",),
-    "opencode": ("ANTHROPIC_API_KEY", "OPENROUTER_API_KEY"),
+    "opencode": ("ANTHROPIC_API_KEY", "OPENROUTER_API_KEY", "OPENCODE_PROVIDER_AIMLAPI_API_KEY"),
 }
 # Removed for any runtime: no runtime writes another's name, so a pop is a no-op there.
 _DROPPED = ("CLAUDE_CODE_OAUTH_TOKEN", "OPENCODE_DEFAULT_PROVIDER_BASE_URL")

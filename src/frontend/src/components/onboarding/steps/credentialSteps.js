@@ -31,11 +31,12 @@ export const CLAUDE_TABS = [
   { id: 'api_key', label: 'API key' },
 ]
 
-// trinity-enterprise#1388: the other ways to finish the required step. Both run
+// trinity-enterprise#1388: the other ways to finish the required step. All run
 // on the OpenCode runtime. Claude stays first and is what the step opens on.
 export const MODEL_SOURCE_TABS = [
   ...CLAUDE_TABS,
   { id: 'openrouter', label: 'OpenRouter' },
+  { id: 'aimlapi', label: 'AI/ML API' },
   { id: 'local', label: 'Local model' },
 ]
 
@@ -46,6 +47,18 @@ export const MODEL_SOURCE_COPY = {
     defaultModel: 'anthropic/claude-sonnet-5',
     modelHelp: 'The model new agents run. Use its id from openrouter.ai/models.',
     providerUrl: 'https://openrouter.ai/keys',
+    providerLabel: 'Create a key',
+    keyLabel: 'OpenRouter API key',
+    keyPlaceholder: 'sk-or-v1-…',
+  },
+  aimlapi: {
+    provider: 'AI/ML API',
+    help: 'One key for many models, paid through your AI/ML API account.',
+    keyLabel: 'AI/ML API key',
+    keyPlaceholder: 'Paste your AI/ML API key',
+    defaultModel: 'anthropic/claude-sonnet-5.6',
+    modelHelp: 'The model new agents run. Use its id from aimlapi.com/models.',
+    providerUrl: 'https://aimlapi.com/app/keys',
     providerLabel: 'Create a key',
   },
   local: {
@@ -58,7 +71,7 @@ export const MODEL_SOURCE_COPY = {
   },
 }
 
-const SOURCE_NAMES = { openrouter: 'OpenRouter', local: 'a local model', included: 'the models included with this instance' }
+const SOURCE_NAMES = { openrouter: 'OpenRouter', aimlapi: 'AI/ML API', local: 'a local model', included: 'the models included with this instance' }
 
 /** The line for an instance that already runs on a source other than Claude. */
 export function modelSourceConnected(source) {

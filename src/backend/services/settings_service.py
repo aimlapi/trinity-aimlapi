@@ -343,6 +343,10 @@ class SettingsService:
         """Platform OpenRouter key: encrypted setting → legacy → env → ''."""
         return self._resolve_secret_setting('openrouter_api_key', 'OPENROUTER_API_KEY')
 
+    def get_aimlapi_api_key(self) -> str:
+        """Platform AI/ML API key: encrypted setting → legacy → env → ''."""
+        return self._resolve_secret_setting('aimlapi_api_key', 'AIMLAPI_API_KEY')
+
     def get_opencode_default_provider_base_url(self) -> str:
         """Platform Ollama base URL for OpenCode agents: setting → env → ''.
 
@@ -1134,6 +1138,12 @@ def get_opencode_provider_env() -> dict:
     key = settings_service.get_openrouter_api_key()
     if key:
         env['OPENROUTER_API_KEY'] = key
+    # AI/ML API: only the key travels. Its address is fixed on the agent side
+    # (`opencode_provider.FIXED_PROVIDER_BASE_URLS`), so the key can only reach
+    # https://api.aimlapi.com/v1.
+    aimlapi_key = settings_service.get_aimlapi_api_key()
+    if aimlapi_key:
+        env['OPENCODE_PROVIDER_AIMLAPI_API_KEY'] = aimlapi_key
     base_url = settings_service.get_opencode_default_provider_base_url()
     if base_url:
         env['OPENCODE_DEFAULT_PROVIDER_BASE_URL'] = base_url
@@ -1142,7 +1152,8 @@ def get_opencode_provider_env() -> dict:
 
 #: Every env key `get_opencode_provider_env` may emit — the set a recreate
 #: clears before re-deriving, so a removed setting stops applying.
-OPENCODE_PROVIDER_ENV_KEYS = ('OPENROUTER_API_KEY', 'OPENCODE_DEFAULT_PROVIDER_BASE_URL')
+OPENCODE_PROVIDER_ENV_KEYS = (
+    'OPENROUTER_API_KEY', 'OPENCODE_PROVIDER_AIMLAPI_API_KEY', 'OPENCODE_DEFAULT_PROVIDER_BASE_URL')
 
 
 def apply_opencode_provider_env(env_vars: dict, runtime, agent_name=None) -> None:

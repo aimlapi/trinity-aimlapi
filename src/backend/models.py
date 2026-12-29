@@ -5352,8 +5352,9 @@ class OpenCodeDefaultModelUpdate(BaseModel):
 
 class ModelSourceConnect(BaseModel):
     """Request body for connecting a model source other than Claude
-    (trinity-enterprise#1388). `api_key` is OpenRouter's, `base_url` is local's."""
-    source: Literal["openrouter", "local"]
+    (trinity-enterprise#1388). `api_key` is OpenRouter's or AI/ML API's,
+    `base_url` is local's."""
+    source: Literal["openrouter", "aimlapi", "local"]
     model: str = Field(max_length=200)
     api_key: str = Field(default="", max_length=500)
     base_url: str = Field(default="", max_length=500)

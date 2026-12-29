@@ -44,7 +44,7 @@ PROVIDER_ID_RE = re.compile(r"[a-z0-9][a-z0-9_]{0,39}")
 #: runtime would send the platform's key for that provider to the owner's
 #: address. ``ollama`` is not here: the platform holds no Ollama key, and an
 #: owner's own Ollama address outranks the platform's for that agent.
-RESERVED_PROVIDER_IDS = frozenset({"anthropic", "openai", "openrouter", "opencode", "managed"})
+RESERVED_PROVIDER_IDS = frozenset({"aimlapi", "anthropic", "openai", "openrouter", "opencode", "managed"})
 
 _ENV_PREFIX = "OPENCODE_PROVIDER_"
 

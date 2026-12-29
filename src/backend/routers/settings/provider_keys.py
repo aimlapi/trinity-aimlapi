@@ -342,7 +342,7 @@ async def connect_model_source(
 ):
     """Finish setup on a model source other than Claude (trinity-enterprise#1388).
 
-    Admin-only. `openrouter` takes a key and a model, `local` an
+    Admin-only. `openrouter` and `aimlapi` take a key and a model, `local` an
     OpenAI-compatible address and a model. The source is asked first and saved
     only if it answered and has the model; otherwise 400 `model_source_refused`
     names the field and the reason, and nothing is stored. On an instance with
@@ -355,6 +355,8 @@ async def connect_model_source(
     try:
         if body.source == "openrouter":
             saved = await model_source_service.connect_openrouter(body.api_key, body.model)
+        elif body.source == "aimlapi":
+            saved = await model_source_service.connect_aimlapi(body.api_key, body.model)
         else:
             saved = await model_source_service.connect_local(body.base_url, body.model)
     except model_source_service.ModelSourceRefused as exc:

@@ -11,7 +11,8 @@
   operator can run something straight away. Copy + rules: credentialSteps.js.
 
   trinity-enterprise#1388: Claude is the first source, not the only one. The
-  OpenRouter and Local model tabs (OtherModelSource.vue) finish the same step.
+  OpenRouter, AI/ML API and Local model tabs (OtherModelSource.vue) finish the
+  same step.
 -->
 <template>
   <div data-testid="first-run-step-claude">
@@ -154,7 +155,7 @@ const otherTab = computed(() => claudeTabFor(tab.value, value.value))
 const otherTabLabel = computed(() => CLAUDE_TABS.find((t) => t.id === otherTab.value)?.label || '')
 
 const lead =
-  'Every agent needs a model to think with: Claude, a model on OpenRouter, or one you run yourself. ' +
+  'Every agent needs a model to think with: Claude, a model on OpenRouter or AI/ML API, or one you run yourself. ' +
   "Until one is connected no agent can run, so this is the one step you can't skip. " +
   'It is checked before it is saved, and keys are stored encrypted.'
 

@@ -67,6 +67,9 @@ def encrypted_key_for(key: str) -> str:
 #: already the convention for ``github_pat`` in ``db/agent_settings/git_pat.py``
 #: and ``db/users.py``).
 SECRET_SETTING_KEYS = frozenset({
+    # The platform AI/ML API key, injected as OPENCODE_PROVIDER_AIMLAPI_API_KEY
+    # into `runtime == opencode` agents only. New, so no cleartext row can predate it.
+    "aimlapi_api_key",
     "anthropic_api_key",
     # trinity-enterprise#1277: the repo-token provider's credential document.
     "github_app_credentials",

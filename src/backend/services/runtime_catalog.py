@@ -146,6 +146,12 @@ def _opencode_gap(model: str) -> Optional[Dict[str, str]]:
             "reason": f"OpenCode would run '{model}', and this instance has no OpenRouter key.",
             "fix": f"An admin adds the OpenRouter key under {_SETTINGS_OPENCODE}.",
         }
+    if provider == "aimlapi" and not settings_service.get_aimlapi_api_key():
+        return {
+            "reason": f"OpenCode would run '{model}', and this instance has no AI/ML API key.",
+            "fix": "An admin connects AI/ML API in first-run setup, or sets an OpenCode default model "
+                   f"on another provider under {_SETTINGS_OPENCODE}.",
+        }
     if provider == "anthropic" and not get_anthropic_api_key():
         return {
             "reason": f"OpenCode would run '{model}', and this instance has no Anthropic API key.",
@@ -164,7 +170,7 @@ def claude_ready() -> bool:
 
 def model_source() -> Optional[str]:
     """What new agents on this instance can think with: "claude",
-    "openrouter", "local", "included", or None (trinity-enterprise#1388).
+    "openrouter", "aimlapi", "local", "included", or None (trinity-enterprise#1388).
 
     A source other than Claude counts only once new agents default to the
     runtime that runs on it. A key saved while the default is still Claude Code
@@ -184,6 +190,8 @@ def model_source() -> Optional[str]:
     provider = opencode_model().split("/", 1)[0].lower()
     if provider == "openrouter" and settings_service.get_openrouter_api_key():
         return "openrouter"
+    if provider == "aimlapi" and settings_service.get_aimlapi_api_key():
+        return "aimlapi"
     if provider == "ollama" and settings_service.get_opencode_default_provider_base_url():
         return "local"
     return None

@@ -92,6 +92,25 @@ describe('the model step', () => {
     expect(wrapper.html()).not.toContain(KEY)
   })
 
+  it('connects AI/ML API with its key and pre-filled model, linking to its key page', async () => {
+    await openTab('AI/ML API')
+    const aimlKey = 'not-a-real-aimlapi-key'
+    expect(wrapper.find('a[href="https://aimlapi.com/app/keys"]').exists()).toBe(true)
+    api.put.mockResolvedValueOnce({
+      data: { ...SAVED, model: 'aimlapi/anthropic/claude-sonnet-5.6', model_source: 'aimlapi' },
+    })
+    await type('first-run-source-key', ` ${aimlKey} `)
+    await submit('aimlapi')
+
+    expect(api.put).toHaveBeenCalledWith('/api/settings/model-source', {
+      source: 'aimlapi', model: 'anthropic/claude-sonnet-5.6', api_key: aimlKey,
+    })
+    expect(wrapper.emitted('complete')).toHaveLength(1)
+    expect(wrapper.find(at('first-run-claude-connected')).text())
+      .toContain('New agents run on OpenCode with aimlapi/anthropic/claude-sonnet-5.6')
+    expect(wrapper.html()).not.toContain(aimlKey)
+  })
+
   it('tells the admin about the agents already on OpenCode after a save', async () => {
     await openTab('OpenRouter')
     api.put.mockResolvedValueOnce({ data: { ...SAVED, opencode_agents: 2 } })

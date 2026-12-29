@@ -148,7 +148,7 @@ ADDRESS_NOT_FROM_ENV = (
 #: compare them).
 OWNER_PROVIDER_SETTING = "Settings -> General -> Your own model provider"
 OWNER_PROVIDER_ID_RE = re.compile(r"[a-z0-9][a-z0-9_]{0,39}")
-OWNER_PROVIDER_RESERVED_IDS = frozenset({"anthropic", "openai", "openrouter", "opencode", "managed"})
+OWNER_PROVIDER_RESERVED_IDS = frozenset({"aimlapi", "anthropic", "openai", "openrouter", "opencode", "managed"})
 
 
 def owner_provider_step(provider_id: str) -> str:
@@ -195,6 +195,13 @@ ENV_OPENROUTER_API_KEY = "OPENROUTER_API_KEY"
 #: Providers OpenCode resolves on its own (models.dev): a block for one of
 #: these may omit the base URL. Every other declared provider needs one.
 BUILTIN_PROVIDER_IDS = frozenset({OPENROUTER_PROVIDER_ID})
+
+#: Providers the platform serves at one fixed address. The backend sends only
+#: ``OPENCODE_PROVIDER_<ID>_API_KEY``; the address is set here and any
+#: ``_BASE_URL`` for the id is ignored, so the platform key for the provider
+#: only ever reaches that provider's own host.
+AIMLAPI_PROVIDER_ID = "aimlapi"
+FIXED_PROVIDER_BASE_URLS = {AIMLAPI_PROVIDER_ID: "https://api.aimlapi.com/v1"}
 
 _PROVIDER_ID_RE = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
 
@@ -622,7 +629,7 @@ def _build_env_provider(
     """``provider.<id>`` from its ``OPENCODE_PROVIDER_<ID>_*`` declaration."""
     entry: Dict[str, object] = {}
     options: Dict[str, object] = {}
-    base_url = fields.get("BASE_URL")
+    base_url = FIXED_PROVIDER_BASE_URLS.get(provider_id) or fields.get("BASE_URL")
     if base_url:
         options["baseURL"] = validate_endpoint_url(
             base_url, env_var=provider_env_name(provider_id, "BASE_URL")

@@ -2,8 +2,9 @@
 (abilityai/trinity-enterprise#1388).
 
 First-run setup can be finished with any one working model source. Claude has
-its own routes; this is the other two, both run by OpenCode agents: an
-OpenRouter key, and a local or other OpenAI-compatible endpoint. The source is
+its own routes; this is the others, all run by OpenCode agents: an
+OpenRouter key, an AI/ML API key, and a local or other OpenAI-compatible
+endpoint. The source is
 asked first and saved only when it answered and has the model, so setup never
 ends on a source that does not work.
 
@@ -36,6 +37,10 @@ CHECK_TIMEOUT_SECONDS = 10.0
 MAX_BODY_BYTES = 8 * 1024 * 1024
 
 _OPENROUTER_MODELS_URL = "https://openrouter.ai/api/v1/models"
+# AI/ML API: a fixed address. The key is only ever sent to this host, here and
+# on the agent side (`opencode_provider.FIXED_PROVIDER_BASE_URLS`).
+_AIMLAPI_KEY_URL = "https://api.aimlapi.com/v1/key"
+_AIMLAPI_MODELS_URL = "https://api.aimlapi.com/v1/models"
 _MODEL_RE = re.compile(r"[^\s/][^\s]*")
 
 
@@ -98,6 +103,42 @@ async def _check_openrouter(key: str, model: str) -> None:
     if model not in ids and model.split(":", 1)[0] not in ids:
         raise ModelSourceRefused(
             "model", f"OpenRouter has no model '{model}'. Copy the model's id from openrouter.ai/models.")
+
+
+# --- AI/ML API ---------------------------------------------------------------
+
+async def _aimlapi_key_status(key: str) -> int:
+    """Status of AI/ML API's key lookup (free, no model call). Redirects are
+    not followed, so the key never leaves api.aimlapi.com."""
+    async with asyncio.timeout(CHECK_TIMEOUT_SECONDS), httpx.AsyncClient(timeout=CHECK_TIMEOUT_SECONDS, follow_redirects=False) as client:
+        resp = await client.get(_AIMLAPI_KEY_URL, headers={"Authorization": f"Bearer {key}"})
+        return resp.status_code
+
+
+async def _check_aimlapi(key: str, model: str) -> str:
+    """The catalog id agents should run. Some AI/ML API ids start with
+    `aimlapi/` themselves, so an exact id wins over one read with OpenCode's
+    `aimlapi/` prefix taken off."""
+    try:
+        status = await _aimlapi_key_status(key)
+    except (httpx.HTTPError, TimeoutError):
+        raise ModelSourceRefused("api_key", "AI/ML API couldn't be reached from the Trinity server. Try again in a moment.")
+    if status in (401, 403):
+        raise ModelSourceRefused("api_key", "AI/ML API did not accept this key. Copy it again from aimlapi.com/app/keys.")
+    if status != 200:
+        raise ModelSourceRefused("api_key", "AI/ML API couldn't check this key just now. Try again in a moment.")
+    try:
+        status, ids = await _model_ids(_AIMLAPI_MODELS_URL)
+    except (httpx.HTTPError, TimeoutError, _BadBody):
+        status, ids = 0, set()
+    if status != 200 or not ids:
+        raise ModelSourceRefused(
+            "model", "The key works, but AI/ML API's model list couldn't be read. Try again in a moment.")
+    for candidate in (model, model[len("aimlapi/"):] if model.startswith("aimlapi/") else None):
+        if candidate in ids:
+            return candidate
+    raise ModelSourceRefused(
+        "model", f"AI/ML API has no model '{model}'. Copy the model's id from aimlapi.com/models.")
 
 
 # --- a local or other OpenAI-compatible endpoint ------------------------------
@@ -182,9 +223,10 @@ async def _check_local(root: str, model: str) -> None:
 
 # --- check, then save --------------------------------------------------------
 
-def _save(model: str, *, api_key: Optional[str] = None, base_url: Optional[str] = None) -> dict:
+def _save(model: str, *, api_key: Optional[str] = None, base_url: Optional[str] = None,
+          key_setting: str = "openrouter_api_key") -> dict:
     if api_key is not None:
-        set_secret_setting("openrouter_api_key", api_key)
+        set_secret_setting(key_setting, api_key)
     if base_url is not None:
         db.set_setting(OPENCODE_BASE_URL_SETTING, base_url)
     db.set_setting(PLATFORM_DEFAULT_MODEL_OPENCODE_KEY, model)
@@ -236,3 +278,16 @@ async def connect_local(base_url: str, model: str) -> dict:
     bare = _bare_model(model, "ollama", "qwen3.6:27b")
     await _check_local(root, bare)
     return await asyncio.to_thread(_save, f"ollama/{bare}", base_url=root)
+
+
+async def connect_aimlapi(api_key: str, model: str) -> dict:
+    key = (api_key or "").strip()
+    if not key or re.search(r"\s", key):
+        raise ModelSourceRefused("api_key", "Paste the whole AI/ML API key, with no spaces in it. Copy it from aimlapi.com/app/keys.")
+    # OpenCode's `aimlapi/` prefix is kept here: `_check_aimlapi` decides
+    # whether it is part of the catalog id.
+    asked = (model or "").strip()
+    if not _MODEL_RE.fullmatch(asked):
+        raise ModelSourceRefused("model", "Name the model agents should run, for example 'anthropic/claude-sonnet-5.6'.")
+    bare = await _check_aimlapi(key, asked)
+    return await asyncio.to_thread(_save, f"aimlapi/{bare}", api_key=key, key_setting="aimlapi_api_key")

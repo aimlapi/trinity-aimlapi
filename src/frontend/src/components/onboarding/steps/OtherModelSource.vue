@@ -1,18 +1,18 @@
 <!--
   The required first-run step, for a model source other than Claude
-  (trinity-enterprise#1388): an OpenRouter key, or a local / OpenAI-compatible
-  endpoint. One request: the server asks the source and saves it only if it
+  (trinity-enterprise#1388): an OpenRouter or AI/ML API key, or a local /
+  OpenAI-compatible endpoint. One request: the server asks the source and saves it only if it
   answered and has the model, so a refusal here means nothing was stored.
 -->
 <template>
   <form class="space-y-3" :data-testid="`first-run-source-${source}`" @submit.prevent="connect">
     <p class="text-[12.5px] text-gray-600 dark:text-gray-300">{{ copy.help }}</p>
     <BaseInput
-      v-if="source === 'openrouter'"
+      v-if="needsKey"
       v-model="apiKey"
       type="password"
-      label="OpenRouter API key"
-      placeholder="sk-or-v1-…"
+      :label="copy.keyLabel"
+      :placeholder="copy.keyPlaceholder"
       :error="errors.api_key"
       :disabled="busy"
       autocomplete="off"
@@ -78,13 +78,15 @@ import InlineError from '../../InlineError.vue'
 import { MODEL_SOURCE_COPY, modelSourceRefusal } from './credentialSteps'
 
 const props = defineProps({
-  source: { type: String, required: true }, // 'openrouter' | 'local'
+  source: { type: String, required: true }, // 'openrouter' | 'aimlapi' | 'local'
   connected: { type: Boolean, default: false },
 })
 const emit = defineEmits(['saved'])
 
 const runtimes = useRuntimesStore()
 const copy = computed(() => MODEL_SOURCE_COPY[props.source])
+// A hosted source takes a key; the local one takes an address.
+const needsKey = computed(() => props.source !== 'local')
 
 const apiKey = ref('')
 const baseUrl = ref('')
@@ -94,7 +96,7 @@ const verbError = ref('')
 const busy = ref(false)
 
 const ready = computed(
-  () => !!model.value.trim() && !!(props.source === 'openrouter' ? apiKey.value : baseUrl.value).trim()
+  () => !!model.value.trim() && !!(needsKey.value ? apiKey.value : baseUrl.value).trim()
 )
 
 // Editing a field clears the verdict about what was in it.
@@ -108,7 +110,7 @@ async function connect() {
   verbError.value = ''
   busy.value = true
   try {
-    const credential = props.source === 'openrouter'
+    const credential = needsKey.value
       ? { api_key: apiKey.value.trim() }
       : { base_url: baseUrl.value.trim() }
     const saved = await runtimes.connectModelSource({
